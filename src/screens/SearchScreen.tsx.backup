@@ -1,0 +1,127 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, ScrollView, TouchableOpacity, FlatList, Image, StyleSheet } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { icons, globalConstants } from '../utils/constants';
+import { globalStyles } from '../styles/globalStyles';
+import Header from '../components/Header';
+import MiniPlayer from '../components/Player/MiniPlayer';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { useAudioPlayer } from '../store/audioPlayer';
+import songsData from '../data/songs.json';
+
+const categories = [
+  { id: '1', title: 'Podcasts', type: 'audio' },
+  { id: '2', title: 'Made For You', type: 'personalized' },
+  { id: '3', title: 'Charts', type: 'trending' },
+  { id: '4', title: 'New Releases', type: 'fresh' },
+  { id: '5', title: 'Discover', type: 'explore' },
+  { id: '6', title: 'Live Events', type: 'event' },
+  { id: '7', title: 'Bollywood', type: 'genre' },
+  { id: '8', title: 'Punjabi', type: 'genre' },
+  { id: '9', title: 'Tamil', type: 'genre' },
+  { id: '10', title: 'Telugu', type: 'genre' },
+  { id: '11', title: 'Workout', type: 'mood' },
+  { id: '12', title: 'Indie', type: 'genre' },
+];
+
+const colors = ['#1DB954','#b19cd9','#ff69b4','#ff1a4b','#2c3e50','#2100ff','#9b59b6','#e74c3c','#34495e','#a29bfe','#00cec9','#fd79a8','#e17055','#fab1a0','#55efc4','#ffeaa7'];
+const pick = () => colors[Math.floor(Math.random()*colors.length)];
+
+const dummySearchResults = [
+  { id: '1', title: 'Top Hits 2025' },
+  { id: '2', title: 'Daily Mix' },
+  { id: '3', title: 'Lofi Beats' },
+  { id: '4', title: 'Chill Vibes' },
+  { id: '5', title: 'Trending Now' },
+];
+
+const SearchScreen = () => {
+  const navigation = useNavigation<any>();
+  const [searchTerm, setSearchTerm] = useState('');
+  const { loadAndPlay } = useAudioPlayer();
+  const { songs, albums } = songsData;
+
+  // Filter songs and albums based on search term
+  const searchResults = searchTerm.trim() === '' ? { songs: [], albums: [] } : {
+    songs: songs.filter(song => 
+      song.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      song.artist.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      song.album.toLowerCase().includes(searchTerm.toLowerCase())
+    ),
+    albums: albums.filter(album =>
+      album.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      album.artist.toLowerCase().includes(searchTerm.toLowerCase())
+    ),
+  };
+
+  const handlePlaySong = (songId: string) => {
+    const track = songs.find((s) => s.id === songId);
+    if (track) {
+      loadAndPlay([track], 0);
+      navigation.navigate('NowPlaying');
+    }
+  };
+
+  const handlePlayAlbum = (albumId: string) => {
+    const album = albums.find((a) => a.id === albumId);
+    if (album) {
+      const albumTracks = songs.filter((s) => album.songs.includes(s.id));
+      if (albumTracks.length > 0) {
+        loadAndPlay(albumTracks, 0);
+        navigation.navigate('NowPlaying');
+      }
+    }
+  };
+
+  const renderCategory = ({ item }: any) => (
+    <TouchableOpacity key={item.id} style={[globalStyles.searchCategoryBox, { backgroundColor: pick() }]} onPress={() => {}}>
+      <Text style={globalStyles.searchCategoryText}>{item.title}</Text>
+    </TouchableOpacity>
+  );
+
+  const renderSearchResult = ({ item }: any) => (
+    <TouchableOpacity style={{ padding: 15, borderBottomColor: '#333', borderBottomWidth: 1 }} onPress={() => {}}>
+      <Text style={{ color: '#fff', fontSize: 16 }}>{item.title}</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={[globalStyles.container, { backgroundColor: '#000' }]}>
+        <Header title={globalConstants.APP_NAME} />
+
+        <View style={globalStyles.searchBarContainer}>
+          <icons.Icon name="search" size={20} color="#000" style={{ marginHorizontal: 8 }} />
+          <TextInput
+            placeholder="What do you want to listen to?"
+            placeholderTextColor="#333"
+            style={globalStyles.searchInput}
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+          />
+        </View>
+
+        {searchTerm.length === 0 ? (
+          <>
+            <Text style={globalStyles.browseAllText}>Browse all</Text>
+            <ScrollView contentContainerStyle={globalStyles.searchScroll}>
+              {categories.map((item) => renderCategory({ item }))}
+            </ScrollView>
+          </>
+        ) : (
+          <>
+            <Text style={globalStyles.browseAllText}>Top Results</Text>
+            <FlatList
+              data={dummySearchResults.filter((i) => i.title.toLowerCase().includes(searchTerm.toLowerCase()))}
+              keyExtractor={(i) => i.id}
+              renderItem={renderSearchResult}
+            />
+          </>
+        )}
+      </View>
+      <MiniPlayer />
+    </View>
+  );
+};
+
+export default SearchScreen;

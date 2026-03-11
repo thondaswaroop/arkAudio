@@ -1,0 +1,475 @@
+// src/store/audioPlayer.ts
+import { create } from 'zustand';
+import { AudioPro, AudioProContentType } from 'react-native-audio-pro';
+import { downloadService, DownloadProgress } from '../services/downloadService';
+
+export interface Track {
+  id: string;
+  title: string;
+  artist: string;
+  album?: string;
+  duration: number;
+  url: string;
+  artwork: string;
+}
+
+export type RepeatMode = 'off' | 'all' | 'one';
+
+interface DownloadState {
+  trackId: string;
+  progress: number;
+  isDownloading: boolean;
+}
+
+interface AudioPlayerState {
+  // Playback state
+  currentTrack: Track | null;
+  queue: Track[];
+  originalQueue: Track[]; // For shuffle
+  currentIndex: number;
+  isPlaying: boolean;
+  position: number;
+  duration: number;
+  isLoading: boolean;
+  
+  // Player features
+  isShuffled: boolean;
+  repeatMode: RepeatMode;
+  volume: number;
+  
+  // User data
+  favorites: Set<string>; // Track IDs
+  downloads: Set<string>; // Track IDs
+  downloadProgress: Map<string, number>; // Track ID -> progress %
+
+  // Actions
+  loadAndPlay: (tracks: Track[], startIndex?: number) => Promise<void>;
+  play: () => Promise<void>;
+  pause: () => Promise<void>;
+  next: () => Promise<void>;
+  previous: () => Promise<void>;
+  seek: (seconds: number) => Promise<void>;
+  setQueue: (tracks: Track[], startIndex?: number) => void;
+  
+  // Feature actions
+  toggleShuffle: () => void;
+  toggleRepeat: () => void;
+  setVolume: (volume: number) => void;
+  toggleFavorite: (trackId: string) => void;
+  toggleDownload: (track: Track) => Promise<void>;
+  isFavorite: (trackId: string) => boolean;
+  isDownloaded: (trackId: string) => boolean;
+  isDownloading: (trackId: string) => boolean;
+  getDownloadProgress: (trackId: string) => number;
+  getFavorites: () => Track[];
+  getDownloads: () => Track[];
+  
+  // Internal updates
+  updateProgress: (position: number, duration: number) => void;
+  setIsPlaying: (playing: boolean) => void;
+  setDownloadProgress: (trackId: string, progress: number) => void;
+}
+
+// Configure AudioPro once
+AudioPro.configure({
+  contentType: AudioProContentType.MUSIC,
+  debug: __DEV__,
+  showNextPrevControls: true,
+});
+
+// Helper to shuffle array
+const shuffleArray = <T,>(array: T[]): T[] => {
+  const shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};
+
+export const useAudioPlayer = create<AudioPlayerState>((set, get) => ({
+  currentTrack: null,
+  queue: [],
+  originalQueue: [],
+  currentIndex: -1,
+  isPlaying: false,
+  position: 0,
+  duration: 0,
+  isLoading: false,
+  
+  isShuffled: false,
+  repeatMode: 'off',
+  volume: 1.0,
+  
+  favorites: new Set<string>(),
+  downloads: new Set<string>(),
+  downloadProgress: new Map<string, number>(),
+
+  loadAndPlay: async (tracks: Track[], startIndex = 0) => {
+    if (tracks.length === 0) return;
+
+    try {
+      const { isShuffled } = get();
+      const track = tracks[startIndex];
+      console.log('🎵 Loading track:', track.title);
+      
+      set({ 
+        queue: tracks,
+        originalQueue: tracks,
+        currentIndex: startIndex, 
+        currentTrack: track,
+        isLoading: true,
+        position: 0
+      });
+      
+      // Apply shuffle if enabled
+      if (isShuffled) {
+        const currentTrack = tracks[startIndex];
+        const shuffled = shuffleArray(tracks);
+        const newIndex = shuffled.findIndex(t => t.id === currentTrack.id);
+        set({ queue: shuffled, currentIndex: newIndex });
+      }
+
+      // Check if track is downloaded and use local file
+      const localPath = downloadService.getLocalPath(track.id);
+      const playUrl = localPath && downloadService.isDownloaded(track.id) 
+        ? `file://${localPath}` 
+        : track.url;
+
+      if (localPath && downloadService.isDownloaded(track.id)) {
+        console.log('📱 Playing from local storage');
+      } else {
+        console.log('🌐 Streaming from URL');
+      }
+
+      await AudioPro.play({
+        id: track.id,
+        url: playUrl,
+        title: track.title,
+        artist: track.artist || 'Unknown Artist',
+        artwork: track.artwork,
+      });
+
+      set({ isPlaying: true, isLoading: false });
+      console.log('✅ Track playing');
+    } catch (error) {
+      console.error('❌ Error loading track:', error);
+      set({ isLoading: false });
+    }
+  },
+      const track = tracks[startIndex];
+      console.log('🎵 Loading track:', track.title);
+      
+      set({ 
+        queue: tracks,
+        originalQueue: tracks,
+        currentIndex: startIndex, 
+        currentTrack: track,
+        isLoading: true,
+        position: 0
+      });
+      
+      // Apply shuffle if enabled
+      if (isShuffled) {
+        const currentTrack = tracks[startIndex];
+        const shuffled = shuffleArray(tracks);
+        const newIndex = shuffled.findIndex(t => t.id === currentTrack.id);
+        set({ queue: shuffled, currentIndex: newIndex });
+      }
+
+      await AudioPro.play({
+        id: track.id,
+        url: track.url,
+        title: track.title,
+        artist: track.artist || 'Unknown Artist',
+        artwork: track.artwork,
+      });
+
+      set({ isPlaying: true, isLoading: false });
+      console.log('✅ Track playing');
+    } catch (error) {
+      console.error('❌ Error loading track:', error);
+      set({ isLoading: false });
+    }
+  },
+
+  play: async () => {
+    try {
+      const { currentTrack, isPlaying } = get();
+      
+      if (isPlaying) return;
+      
+      if (!currentTrack) {
+        console.log('⚠️ No track to play');
+        return;
+      }
+
+      // Resume playback
+      await AudioPro.resume();
+      set({ isPlaying: true });
+      console.log('▶️ Resumed');
+    } catch (error) {
+      console.error('❌ Error playing:', error);
+    }
+  },
+
+  pause: async () => {
+    try {
+      await AudioPro.pause();
+      set({ isPlaying: false });
+      console.log('⏸️ Paused');
+    } catch (error) {
+      console.error('❌ Error pausing:', error);
+    }
+  },
+
+  next: async () => {
+    const { queue, currentIndex, loadAndPlay, repeatMode } = get();
+    if (queue.length === 0) return;
+
+    // If repeat one, replay current
+    if (repeatMode === 'one') {
+      await get().seek(0);
+      await get().play();
+      return;
+    }
+
+    const nextIndex = (currentIndex + 1) % queue.length;
+    
+    // If repeat off and at end, stop
+    if (repeatMode === 'off' && currentIndex === queue.length - 1) {
+      get().pause();
+      return;
+    }
+    
+    await loadAndPlay(queue, nextIndex);
+  },
+
+  previous: async () => {
+    const { queue, currentIndex, loadAndPlay, position } = get();
+    if (queue.length === 0) return;
+
+    // If more than 3 seconds, restart current track
+    if (position > 3) {
+      await get().seek(0);
+      return;
+    }
+
+    const prevIndex = (currentIndex - 1 + queue.length) % queue.length;
+    await loadAndPlay(queue, prevIndex);
+  },
+
+  seek: async (seconds: number) => {
+    try {
+      const ms = Math.floor(seconds * 1000);
+      AudioPro.seekTo(ms);
+      set({ position: seconds });
+      console.log('⏩ Seeked to:', seconds);
+    } catch (error) {
+      console.error('❌ Error seeking:', error);
+    }
+  },
+
+  setQueue: (tracks: Track[], startIndex = 0) => {
+    set({ queue: tracks, originalQueue: tracks, currentIndex: startIndex });
+  },
+  
+  toggleShuffle: () => {
+    const { isShuffled, queue, originalQueue, currentTrack } = get();
+    
+    if (isShuffled) {
+      // Turn off shuffle - restore original queue
+      const newIndex = originalQueue.findIndex(t => t.id === currentTrack?.id);
+      set({ isShuffled: false, queue: originalQueue, currentIndex: newIndex >= 0 ? newIndex : 0 });
+      console.log('🔀 Shuffle OFF');
+    } else {
+      // Turn on shuffle
+      if (currentTrack) {
+        const shuffled = shuffleArray(queue);
+        const newIndex = shuffled.findIndex(t => t.id === currentTrack.id);
+        set({ isShuffled: true, queue: shuffled, currentIndex: newIndex >= 0 ? newIndex : 0 });
+        console.log('🔀 Shuffle ON');
+      }
+    }
+  },
+  
+  toggleRepeat: () => {
+    const { repeatMode } = get();
+    const modes: RepeatMode[] = ['off', 'all', 'one'];
+    const currentIdx = modes.indexOf(repeatMode);
+    const nextMode = modes[(currentIdx + 1) % modes.length];
+    set({ repeatMode: nextMode });
+    console.log('🔁 Repeat:', nextMode);
+  },
+  
+  setVolume: (volume: number) => {
+    const clampedVolume = Math.max(0, Math.min(1, volume));
+    set({ volume: clampedVolume });
+    AudioPro.setVolume(clampedVolume);
+    console.log('🔊 Volume:', Math.round(clampedVolume * 100) + '%');
+  },
+  
+  toggleFavorite: (trackId: string) => {
+    const { favorites } = get();
+    const newFavorites = new Set(favorites);
+    
+    if (newFavorites.has(trackId)) {
+      newFavorites.delete(trackId);
+      console.log('💔 Removed from favorites:', trackId);
+    } else {
+      newFavorites.add(trackId);
+      console.log('❤️ Added to favorites:', trackId);
+    }
+    
+    set({ favorites: newFavorites });
+  },
+  
+  toggleDownload: async (track: Track) => {
+    const { downloads, downloadProgress } = get();
+    const isAlreadyDownloaded = downloadService.isDownloaded(track.id);
+    const isCurrentlyDownloading = downloadService.isDownloading(track.id);
+    
+    if (isCurrentlyDownloading) {
+      // Cancel ongoing download
+      await downloadService.cancelDownload(track.id);
+      const newProgress = new Map(downloadProgress);
+      newProgress.delete(track.id);
+      set({ downloadProgress: newProgress });
+      console.log('🛑 Download cancelled:', track.title);
+      return;
+    }
+    
+    if (isAlreadyDownloaded) {
+      // Delete downloaded file
+      await downloadService.deleteDownload(track.id);
+      const newDownloads = new Set(downloads);
+      newDownloads.delete(track.id);
+      set({ downloads: newDownloads });
+      console.log('🗑️ Removed download:', track.title);
+    } else {
+      // Start download
+      console.log('⬇️ Starting download:', track.title);
+      
+      try {
+        await downloadService.downloadTrack(track, (progress: DownloadProgress) => {
+          const newProgress = new Map(get().downloadProgress);
+          newProgress.set(track.id, progress.progress);
+          set({ downloadProgress: newProgress });
+        });
+        
+        // Download complete
+        const newDownloads = new Set(downloads);
+        newDownloads.add(track.id);
+        const newProgress = new Map(downloadProgress);
+        newProgress.delete(track.id);
+        set({ downloads: newDownloads, downloadProgress: newProgress });
+        console.log('✅ Download complete:', track.title);
+      } catch (error) {
+        console.error('❌ Download failed:', error);
+        const newProgress = new Map(downloadProgress);
+        newProgress.delete(track.id);
+        set({ downloadProgress: newProgress });
+      }
+    }
+  },
+  
+  isFavorite: (trackId: string) => {
+    return get().favorites.has(trackId);
+  },
+  
+  isDownloaded: (trackId: string) => {
+    return downloadService.isDownloaded(trackId);
+  },
+  
+  isDownloading: (trackId: string) => {
+    return get().downloadProgress.has(trackId);
+  },
+  
+  getDownloadProgress: (trackId: string) => {
+    return get().downloadProgress.get(trackId) || 0;
+  },
+  
+  getFavorites: () => {
+    const { originalQueue, favorites } = get();
+    return originalQueue.filter(track => favorites.has(track.id));
+  },
+  
+  getDownloads: () => {
+    const { originalQueue, downloads } = get();
+    return originalQueue.filter(track => downloadService.isDownloaded(track.id));
+  },
+
+  updateProgress: (position: number, duration: number) => {
+    set({ position, duration });
+  },
+
+  setIsPlaying: (playing: boolean) => {
+    set({ isPlaying: playing });
+  },
+  
+  setDownloadProgress: (trackId: string, progress: number) => {
+    const newProgress = new Map(get().downloadProgress);
+    newProgress.set(trackId, progress);
+    set({ downloadProgress: newProgress });
+  },
+}));  updateProgress: (position: number, duration: number) => {
+    set({ position, duration });
+  },
+
+  setIsPlaying: (playing: boolean) => {
+    set({ isPlaying: playing });
+  },
+}));
+
+// Setup progress polling
+let progressInterval: NodeJS.Timeout | null = null;
+
+export const initializeAudioPlayer = () => {
+  console.log('🎧 Initializing audio player');
+
+  // Listen to state changes
+  AudioPro.addEventListener((event) => {
+    const state = useAudioPlayer.getState();
+    
+    // Handle different event types
+    switch (event.type) {
+      case 'STATE_CHANGED':
+      case 'PLAYBACK_STATE':
+        // Update playing state based on event
+        if (event.payload) {
+          const isPlaying = event.payload.state === 'PLAYING' || event.payload.state === 3;
+          state.setIsPlaying(isPlaying);
+        }
+        break;
+      case 'ENDED':
+      case 'TRACK_ENDED':
+        // Auto play next
+        state.next();
+        break;
+    }
+  });
+
+  // Poll for progress updates
+  if (progressInterval) {
+    clearInterval(progressInterval);
+  }
+
+  progressInterval = setInterval(() => {
+    const { isPlaying } = useAudioPlayer.getState();
+    
+    if (isPlaying) {
+      try {
+        const timings = AudioPro.getTimings();
+        if (timings && timings.duration > 0) {
+          const pos = Math.floor(timings.position / 1000);
+          const dur = Math.floor(timings.duration / 1000);
+          useAudioPlayer.getState().updateProgress(pos, dur);
+        }
+      } catch (error) {
+        // Ignore
+      }
+    }
+  }, 500);
+
+  console.log('✅ Audio player initialized');
+};

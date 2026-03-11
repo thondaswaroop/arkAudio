@@ -1,0 +1,119 @@
+{
+  "songs": [
+    {
+      "id": "1",
+      "title": "Kundanapu Bomma",
+      "artist": "Karthik",
+      "album": "Em Maya Chesave",
+      "duration": 245,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+      "artwork": "https://m.media-amazon.com/images/S/pv-target-images/4bb9216e2487f13bd3b9111090a4a614e984c8aa733bfc6665dfd5f1a0a37221.jpg"
+    },
+    {
+      "id": "2",
+      "title": "Vintunnava",
+      "artist": "Chinmayi Sripaada",
+      "album": "Em Maya Chesave",
+      "duration": 267,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+      "artwork": "https://m.media-amazon.com/images/S/pv-target-images/4bb9216e2487f13bd3b9111090a4a614e984c8aa733bfc6665dfd5f1a0a37221.jpg"
+    },
+    {
+      "id": "3",
+      "title": "Ee Hridayam",
+      "artist": "Naresh Iyer",
+      "album": "Em Maya Chesave",
+      "duration": 234,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+      "artwork": "https://m.media-amazon.com/images/S/pv-target-images/4bb9216e2487f13bd3b9111090a4a614e984c8aa733bfc6665dfd5f1a0a37221.jpg"
+    },
+    {
+      "id": "4",
+      "title": "Manasaa",
+      "artist": "Shreya Ghoshal",
+      "album": "Em Maya Chesave",
+      "duration": 289,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3",
+      "artwork": "https://m.media-amazon.com/images/S/pv-target-images/4bb9216e2487f13bd3b9111090a4a614e984c8aa733bfc6665dfd5f1a0a37221.jpg"
+    },
+    {
+      "id": "5",
+      "title": "Aaromale",
+      "artist": "Alphonse Joseph",
+      "album": "Em Maya Chesave",
+      "duration": 256,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3",
+      "artwork": "https://m.media-amazon.com/images/S/pv-target-images/4bb9216e2487f13bd3b9111090a4a614e984c8aa733bfc6665dfd5f1a0a37221.jpg"
+    },
+    {
+      "id": "6",
+      "title": "O Priya Priya",
+      "artist": "S.P. Balasubrahmanyam",
+      "album": "Geethanjali",
+      "duration": 278,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3",
+      "artwork": "https://m.media-amazon.com/images/M/MV5BMDAxNWNmNGEtYTJhYi00NTdjLWExZDgtZWYyM2FhODdmMzBmXkEyXkFqcGc@._V1_.jpg"
+    },
+    {
+      "id": "7",
+      "title": "Gunde Jhallumandi",
+      "artist": "K.S. Chithra",
+      "album": "BroChevaru Evaru ra",
+      "duration": 245,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3",
+      "artwork": "https://m.media-amazon.com/images/M/MV5BMDAxNWNmNGEtYTJhYi00NTdjLWExZDgtZWYyM2FhODdmMzBmXkEyXkFqcGc@._V1_.jpg"
+    },
+    {
+      "id": "8",
+      "title": "Nuvvostanante",
+      "artist": "Sonu Nigam",
+      "album": "Square",
+      "duration": 312,
+      "url": "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3",
+      "artwork": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSpoOEy5FRrCYSL14yGY0MV7Wazwm1nFTEx_Q&s"
+    }
+  ],
+  "albums": [
+    {
+      "id": "album1",
+      "title": "Em Maya Chesave",
+      "artist": "A.R. Rahman",
+      "artwork": "https://m.media-amazon.com/images/S/pv-target-images/4bb9216e2487f13bd3b9111090a4a614e984c8aa733bfc6665dfd5f1a0a37221.jpg",
+      "songs": ["1", "2", "3", "4", "5"]
+    },
+    {
+      "id": "album2",
+      "title": "BroChevaru Evaru ra",
+      "artist": "Devi Sri Prasad",
+      "artwork": "https://m.media-amazon.com/images/M/MV5BMDAxNWNmNGEtYTJhYi00NTdjLWExZDgtZWYyM2FhODdmMzBmXkEyXkFqcGc@._V1_.jpg",
+      "songs": ["6", "7"]
+    },
+    {
+      "id": "album3",
+      "title": "Square",
+      "artist": "Ghibran",
+      "artwork": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSpoOEy5FRrCYSL14yGY0MV7Wazwm1nFTEx_Q&s",
+      "songs": ["8"]
+    }
+  ],
+  "playlists": [
+    {
+      "id": "playlist1",
+      "name": "Telugu Hits",
+      "description": "Best of Telugu Music",
+      "songs": ["1", "2", "3", "6", "7"]
+    },
+    {
+      "id": "playlist2",
+      "name": "Romantic Melodies",
+      "description": "Love songs collection",
+      "songs": ["1", "3", "4", "8"]
+    },
+    {
+      "id": "playlist3",
+      "name": "Chill Vibes",
+      "description": "Relaxing tunes",
+      "songs": ["2", "5", "7"]
+    }
+  ]
+}
